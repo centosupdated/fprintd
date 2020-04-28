@@ -1,24 +1,31 @@
 Name:		fprintd
-Version:	0.8.1
-Release:	2%{?dist}
+
+%global commit f02290257bab09c0ac6147bfa02e292fa3f0a3b1
+%global shortcommit %(c=%{commit}; echo ${c:0:7})
+
+Version:	1.90.0
+Release:	0.20191121git%{shortcommit}%{?dist}
 Summary:	D-Bus service for Fingerprint reader access
 
 Group:		System Environment/Daemons
 License:	GPLv2+
-Source0:	https://gitlab.freedesktop.org/libfprint/fprintd/uploads/bdd9f91909f535368b7c21f72311704a/%{name}-%{version}.tar.xz
 Url:		http://www.freedesktop.org/wiki/Software/fprint/fprintd
+Source0:	https://gitlab.freedesktop.org/libfprint/fprintd/-/archive/%{commit}/%{name}-%{shortcommit}.tar.gz
 BuildRoot:	%{_tmppath}/%{name}-%{version}-%{release}-root-%(%{__id_u} -n)
 ExcludeArch:    s390 s390x
 
 BuildRequires:	systemd
 BuildRequires:	dbus-glib-devel
 BuildRequires:	pam-devel
-BuildRequires:	libfprint-devel >= 0.1.0
+BuildRequires:	libfprint-devel >= 1.90.0
 BuildRequires:	polkit-devel
 BuildRequires:	gtk-doc
 BuildRequires:	intltool
 BuildRequires:  autoconf automake libtool
 BuildRequires:	perl-podlators
+
+# We cannot run the tests as python3-dbusmock is missing
+Patch0001:	0001-disable-tests.patch
 
 %description
 D-Bus service to access fingerprint readers.
@@ -51,9 +58,11 @@ Development documentation for fprintd, the D-Bus service for
 fingerprint readers access.
 
 %prep
-%setup -q -n %{name}-%{version}
+%autosetup -p1 -n fprintd-%{commit}
 
 %build
+# Run autogen.sh as this is a git snapshot build
+NOCONFIGURE=1 ./autogen.sh
 %configure --libdir=/%{_lib}/ --enable-gtk-doc --enable-pam
 
 make %{?_smp_mflags}
@@ -82,7 +91,7 @@ rm -rf $RPM_BUILD_ROOT
 %{_libexecdir}/fprintd
 # FIXME This file should be marked as config when it does something useful
 %{_sysconfdir}/fprintd.conf
-%{_sysconfdir}/dbus-1/system.d/net.reactivated.Fprint.conf
+%{_datadir}/dbus-1/system.d/net.reactivated.Fprint.conf
 %{_datadir}/dbus-1/system-services/net.reactivated.Fprint.service
 /usr/lib/systemd/system/fprintd.service
 %{_datadir}/polkit-1/actions/net.reactivated.fprint.device.policy
@@ -101,6 +110,10 @@ rm -rf $RPM_BUILD_ROOT
 %{_datadir}/dbus-1/interfaces/net.reactivated.Fprint.Manager.xml
 
 %changelog
+* Thu Nov 21 2019 Benjamin Berg <bberg@redhat.com> - 1.90.0-0.20191121git%{shortcommit}
+- git snapshot build of fprintd 1.90.0
+- Resolves: rhbz1740752
+
 * Wed Aug 08 2018 Bastien Nocera <bnocera@redhat.com> - 0.8.1-2
 + fprintd-0.8.1-2
 - Require systemd for the .service installation location
