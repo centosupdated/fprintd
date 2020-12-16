@@ -1,31 +1,33 @@
 Name:		fprintd
 
-%global commit f02290257bab09c0ac6147bfa02e292fa3f0a3b1
-%global shortcommit %(c=%{commit}; echo ${c:0:7})
-
-Version:	1.90.0
-Release:	0.20191121git%{shortcommit}%{?dist}
+Version:	1.90.8
+Release:	1%{?dist}
 Summary:	D-Bus service for Fingerprint reader access
 
 Group:		System Environment/Daemons
 License:	GPLv2+
+Source0:	https://gitlab.freedesktop.org/libfprint/fprintd/-/archive/v%{version}/fprintd-v%{version}.tar.gz
 Url:		http://www.freedesktop.org/wiki/Software/fprint/fprintd
-Source0:	https://gitlab.freedesktop.org/libfprint/fprintd/-/archive/%{commit}/%{name}-%{shortcommit}.tar.gz
 BuildRoot:	%{_tmppath}/%{name}-%{version}-%{release}-root-%(%{__id_u} -n)
 ExcludeArch:    s390 s390x
 
-BuildRequires:	systemd
-BuildRequires:	dbus-glib-devel
+BuildRequires:  rpm-build
+BuildRequires:	meson
+BuildRequires:	gcc
+BuildRequires:	gcc-c++
+BuildRequires:	git
 BuildRequires:	pam-devel
-BuildRequires:	libfprint-devel >= 1.90.0
+BuildRequires:	libfprint-devel >= 1.90.1
 BuildRequires:	polkit-devel
 BuildRequires:	gtk-doc
-BuildRequires:	intltool
-BuildRequires:  autoconf automake libtool
+BuildRequires:	gettext
 BuildRequires:	perl-podlators
+BuildRequires:	systemd-devel
+BuildRequires:	pam_wrapper
 
-# We cannot run the tests as python3-dbusmock is missing
-Patch0001:	0001-disable-tests.patch
+# We cannot run the tests as python3-dbusmock and python3-libpamtest are missing
+Patch0001:	0001-disable-test-dependencies.patch
+Patch0002:	0001-Add-compatibility-defines-to-allow-compiling-with-ol.patch
 
 %description
 D-Bus service to access fingerprint readers.
@@ -58,21 +60,20 @@ Development documentation for fprintd, the D-Bus service for
 fingerprint readers access.
 
 %prep
-%autosetup -p1 -n fprintd-%{commit}
+%autosetup -S git -n %{name}-v%{version}
 
 %build
-# Run autogen.sh as this is a git snapshot build
-NOCONFIGURE=1 ./autogen.sh
-%configure --libdir=/%{_lib}/ --enable-gtk-doc --enable-pam
-
-make %{?_smp_mflags}
+%meson -Dgtk_doc=true -Dpam=true
+%meson_build
 
 %install
-rm -rf $RPM_BUILD_ROOT
-make install DESTDIR=$RPM_BUILD_ROOT
+%meson_install
 mkdir -p $RPM_BUILD_ROOT/%{_localstatedir}/lib/fprint
 
 rm -f $RPM_BUILD_ROOT/%{_lib}/security/pam_fprintd.{a,la,so.*}
+
+%check
+# The test suite will just throw errors due to missing dependencies
 
 %find_lang %{name}
 
@@ -80,9 +81,6 @@ rm -f $RPM_BUILD_ROOT/%{_lib}/security/pam_fprintd.{a,la,so.*}
 if [ $1 -eq 0 ]; then
   /sbin/authconfig --disablefingerprint --update || :
 fi
-
-%clean
-rm -rf $RPM_BUILD_ROOT
 
 %files -f %{name}.lang
 %defattr(-,root,root,-)
@@ -102,6 +100,7 @@ rm -rf $RPM_BUILD_ROOT
 %defattr(-,root,root,-)
 %doc pam/README
 /%{_lib}/security/pam_fprintd.so
+%{_mandir}/man8/pam_fprintd.8.gz
 
 %files devel
 %defattr(-,root,root,-)
@@ -110,6 +109,10 @@ rm -rf $RPM_BUILD_ROOT
 %{_datadir}/dbus-1/interfaces/net.reactivated.Fprint.Manager.xml
 
 %changelog
+* Mon Dec 14 2020 Benjamin Berg <bberg@redhat.com> - 1.90.8-1
+- Update to fprintd 1.90.8
+  Related: #1888181
+
 * Thu Nov 21 2019 Benjamin Berg <bberg@redhat.com> - 1.90.0-0.20191121git%{shortcommit}
 - git snapshot build of fprintd 1.90.0
 - Resolves: rhbz1740752
