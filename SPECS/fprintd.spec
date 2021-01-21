@@ -1,6 +1,6 @@
 Name:		fprintd
 
-Version:	1.90.8
+Version:	1.90.9
 Release:	1%{?dist}
 Summary:	D-Bus service for Fingerprint reader access
 
@@ -27,7 +27,6 @@ BuildRequires:	pam_wrapper
 
 # We cannot run the tests as python3-dbusmock and python3-libpamtest are missing
 Patch0001:	0001-disable-test-dependencies.patch
-Patch0002:	0001-Add-compatibility-defines-to-allow-compiling-with-ol.patch
 
 %description
 D-Bus service to access fingerprint readers.
@@ -109,6 +108,16 @@ fi
 %{_datadir}/dbus-1/interfaces/net.reactivated.Fprint.Manager.xml
 
 %changelog
+* Wed Jan 20 14:13:55 CET 2021 Benjamin Berg <bberg@redhat.com> - 1.90.9-1
+- Update to fprintd 1.90.9
+  Fixes: #1907766
+  Fixes: #1907954
+  Related: #1888181
+
+* Tue Dec 15 2020 Benjamin Berg <bberg@redhat.com> - 1.90.8-2
+- Fix build with --nocheck
+  Resolves: #1907766
+
 * Mon Dec 14 2020 Benjamin Berg <bberg@redhat.com> - 1.90.8-1
 - Update to fprintd 1.90.8
   Related: #1888181
